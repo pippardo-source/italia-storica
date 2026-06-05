@@ -307,6 +307,7 @@ window.addEventListener('load', () => {
 // ══ WIKIDATA ══
 async function loadWikidata() {
   showState('loading', 'Caricamento da Wikidata…', 'Luoghi storici d\'Italia');
+
   const sparql = `
 SELECT DISTINCT ?item ?itemLabel ?itemDescription ?tipo ?lat ?lng ?inizio ?regioneLabel ?img ?wiki WHERE {
   ?item wdt:P17 wd:Q38 .
@@ -335,22 +336,48 @@ SELECT DISTINCT ?item ?itemLabel ?itemDescription ?tipo ?lat ?lng ?inizio ?regio
 }
 LIMIT 3000`;
 
-  try {
-    const res = await fetch(
-      'https://query.wikidata.org/sparql?format=json&query=' + encodeURIComponent(sparql),
-      { headers: { 'Accept': 'application/sparql-results+json', 'User-Agent': 'ItaliaStoricaApp/1.0' } }
-    );
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-    const data = await res.json();
+  const encodedQuery = encodeURIComponent(sparql);
+
+  // Lista di endpoint da provare in ordine — il primo che risponde vince
+  const ENDPOINTS = [
+    // Endpoint diretto Wikidata con header CORS espliciti
+    () => fetch('https://query.wikidata.org/sparql?format=json&query=' + encodedQuery, {
+      headers: { 'Accept': 'application/sparql-results+json' }
+    }),
+    // Proxy Wikimedia pubblico (aggira CORS)
+    () => fetch('https://query.wikidata.org/bigdata/namespace/wdq/sparql?format=json&query=' + encodedQuery, {
+      headers: { 'Accept': 'application/sparql-results+json' }
+    }),
+    // Proxy corsproxy.io
+    () => fetch('https://corsproxy.io/?' + encodeURIComponent('https://query.wikidata.org/sparql?format=json&query=' + encodedQuery)),
+    // Proxy allorigins
+    () => fetch('https://api.allorigins.win/raw?url=' + encodeURIComponent('https://query.wikidata.org/sparql?format=json&query=' + encodedQuery)),
+  ];
+
+  let data = null;
+  for (let i = 0; i < ENDPOINTS.length; i++) {
+    try {
+      showState('loading', `Caricamento da Wikidata…`, `Tentativo ${i+1} di ${ENDPOINTS.length}`);
+      const res = await ENDPOINTS[i]();
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      data = await res.json();
+      if (data?.results?.bindings) break; // successo
+      data = null;
+    } catch(e) {
+      console.warn(`Endpoint ${i+1} fallito:`, e.message);
+      data = null;
+    }
+  }
+
+  if (data?.results?.bindings) {
     allPlaces = parseResults(data);
     buildRegionRow();
     applyFilters();
     showState(null);
     if (map) renderMarkers();
     showToast(`${allPlaces.length} luoghi caricati da Wikidata`);
-  } catch(e) {
-    console.error('Wikidata error:', e);
-    // Fallback con dati demo
+  } else {
+    // Fallback dati demo
     allPlaces = DEMO_PLACES;
     buildRegionRow();
     applyFilters();
