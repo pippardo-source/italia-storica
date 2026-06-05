@@ -6,7 +6,7 @@
 <title>Italia Storica</title>
 <link href="https://fonts.googleapis.com/css2?family=New+York:ital,opsz,wght@0,6..36,400;0,6..36,500;1,6..36,400&display=swap" rel="stylesheet">
 <!-- MarkerClusterer per il clustering dei marker -->
-<script src="https://unpkg.com/@googlemaps/markerclusterer/dist/index.min.js"></script>
+<script src="https://unpkg.com/@googlemaps/markerclusterer@2.5.3/dist/index.umd.min.js"></script>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;-webkit-font-smoothing:antialiased}
 :root{
@@ -402,11 +402,25 @@ SELECT DISTINCT ?item ?itemLabel ?itemDescription ?tipo ?lat ?lng ?inizio ?regio
 LIMIT 3000`;
 
   const eq = encodeURIComponent(sparql);
+  // Fetch con timeout helper
+  const fetchWithTimeout = (fetchFn, ms=15000) => {
+    return Promise.race([
+      fetchFn(),
+      new Promise((_,reject) => setTimeout(() => reject(new Error('timeout')), ms))
+    ]);
+  };
+
   const ENDPOINTS = [
-    () => fetch('https://query.wikidata.org/sparql?format=json&query=' + eq, {headers:{'Accept':'application/sparql-results+json'}}),
-    () => fetch('https://query.wikidata.org/bigdata/namespace/wdq/sparql?format=json&query=' + eq, {headers:{'Accept':'application/sparql-results+json'}}),
-    () => fetch('https://corsproxy.io/?' + encodeURIComponent('https://query.wikidata.org/sparql?format=json&query=' + eq)),
-    () => fetch('https://api.allorigins.win/raw?url=' + encodeURIComponent('https://query.wikidata.org/sparql?format=json&query=' + eq)),
+    // 1. Diretto con header CORS
+    () => fetchWithTimeout(() => fetch('https://query.wikidata.org/sparql?format=json&query=' + eq, {
+      headers:{'Accept':'application/sparql-results+json','Origin':'https://pippardo-source.github.io'}
+    })),
+    // 2. allorigins (proxy affidabile)
+    () => fetchWithTimeout(() => fetch('https://api.allorigins.win/raw?url=' + encodeURIComponent('https://query.wikidata.org/sparql?format=json&query=' + eq))),
+    // 3. corsproxy.io
+    () => fetchWithTimeout(() => fetch('https://corsproxy.io/?' + encodeURIComponent('https://query.wikidata.org/sparql?format=json&query=' + eq))),
+    // 4. thingproxy
+    () => fetchWithTimeout(() => fetch('https://thingproxy.freeboard.io/fetch/https://query.wikidata.org/sparql?format=json&query=' + eq)),
   ];
   let data = null;
   for (let i = 0; i < ENDPOINTS.length; i++) {
@@ -581,7 +595,8 @@ function renderMarkers() {
   });
 
   // MarkerClusterer con stile Apple
-  if (window.markerClusterer) {
+  const _MC = window.markerClusterer || window.MarkerClusterer;
+  if (_MC) {
     const renderer = {
       render: ({count, position}) => {
         const size = count < 10 ? 36 : count < 50 ? 42 : 50;
@@ -602,9 +617,14 @@ function renderMarkers() {
         });
       }
     };
-    markerClusterer = new markerClusterer.MarkerClusterer({map, markers:rawMarkers, renderer});
+    const MC = window.markerClusterer || window.MarkerClusterer;
+    const ClusterClass = MC?.MarkerClusterer || MC;
+    if (ClusterClass) {
+      markerClusterer = new ClusterClass({map, markers:rawMarkers, renderer});
+    } else {
+      rawMarkers.forEach(m => m.setMap(map));
+    }
   } else {
-    // fallback senza clustering
     rawMarkers.forEach(m => m.setMap(map));
   }
 }
