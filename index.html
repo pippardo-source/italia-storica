@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Italia Storica</title>
+<link href="https://fonts.googleapis.com/css2?family=New+York:ital,opsz,wght@0,6..36,400;0,6..36,500;1,6..36,400&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;-webkit-font-smoothing:antialiased}
+:root{
+  --bg:#f5f5f7;--surface:rgba(255,255,255,0.85);--surface-solid:#fff;
+  --border:rgba(0,0,0,0.08);--border-strong:rgba(0,0,0,0.13);
+  --text-primary:#1d1d1f;--text-secondary:#6e6e73;--text-tertiary:#aeaeb2;
+  --accent:#0071e3;--accent-hover:#0077ed;--accent-soft:rgba(0,113,227,0.09);
+  --blur:blur(20px) saturate(1.8);
+  --r-sm:8px;--r-md:12px;--r-lg:18px;--r-xl:22px;
+  --sh-sm:0 1px 4px rgba(0,0,0,0.07);--sh-lg:0 20px 60px rgba(0,0,0,0.13),0 4px 12px rgba(0,0,0,0.06);
+  --font:-apple-system,BlinkMacSystemFont,'SF Pro Text','Helvetica Neue',sans-serif;
+  --font-d:-apple-system,BlinkMacSystemFont,'SF Pro Display','Helvetica Neue',sans-serif;
+  --font-s:'New York','Georgia',serif;
+}
+@media(prefers-color-scheme:dark){:root{
+  --bg:#000;--surface:rgba(28,28,30,0.88);--surface-solid:#1c1c1e;
+  --border:rgba(255,255,255,0.09);--border-strong:rgba(255,255,255,0.15);
+  --text-primary:#f5f5f7;--text-secondary:#98989d;--text-tertiary:#636366;
+  --accent:#2997ff;--accent-soft:rgba(41,151,255,0.11);
+}}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text-primary);font-family:var(--font)}
+.app{display:grid;grid-template-rows:52px 1fr;grid-template-columns:340px 1fr;height:100vh;grid-template-areas:"bar bar""side map"}
+
+/* BAR */
+.bar{grid-area:bar;background:var(--surface);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);border-bottom:.5px solid var(--border);display:flex;align-items:center;gap:10px;padding:0 16px;z-index:100}
+.app-icon{width:28px;height:28px;border-radius:7px;background:linear-gradient(145deg,#1a1a2e,#0071e3);display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:14px}
+.app-name{font-family:var(--font-d);font-size:14px;font-weight:500;letter-spacing:-.01em;white-space:nowrap}
+.search-pill{flex:1;max-width:260px;margin:0 8px;position:relative}
+.search-pill input{width:100%;background:rgba(118,118,128,0.12);border:none;border-radius:10px;padding:6px 12px 6px 28px;font-family:var(--font);font-size:13px;color:var(--text-primary);outline:none}
+.search-pill input::placeholder{color:var(--text-tertiary)}
+.search-pill input:focus{background:rgba(118,118,128,0.18)}
+.si{position:absolute;left:9px;top:50%;transform:translateY(-50%);color:var(--text-tertiary);font-size:12px;pointer-events:none}
+.bar-right{margin-left:auto;display:flex;align-items:center;gap:6px}
+.stat-pill{display:flex;align-items:center;gap:4px;background:rgba(118,118,128,0.1);border-radius:20px;padding:4px 10px;font-size:12px;color:var(--text-secondary);white-space:nowrap}
+.stat-pill strong{color:var(--text-primary);font-weight:500}
+.ibt{width:28px;height:28px;border-radius:8px;background:rgba(118,118,128,0.1);border:none;color:var(--text-secondary);font-size:13px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .15s;flex-shrink:0}
+.ibt:hover{background:rgba(118,118,128,0.2)}
+.ibt.acc{background:var(--accent);color:#fff}
+.ibt.acc:hover{background:var(--accent-hover)}
+@keyframes spin{to{transform:rotate(360deg)}}
+.spinning{animation:spin .7s linear infinite}
+
+/* SIDE */
+.side{grid-area:side;background:var(--surface);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);border-right:.5px solid var(--border);display:flex;flex-direction:column;overflow:hidden}
+.seg-wrap{margin:10px 12px 0;display:flex;background:rgba(118,118,128,0.11);border-radius:10px;padding:2px;gap:1px}
+.seg{flex:1;font-size:11px;font-weight:500;text-align:center;padding:5px 2px;border-radius:8px;border:none;background:transparent;color:var(--text-secondary);cursor:pointer;transition:all .2s;white-space:nowrap;font-family:var(--font)}
+.seg.on{background:var(--surface-solid);color:var(--text-primary);box-shadow:var(--sh-sm)}
+.hscroll{display:flex;gap:5px;overflow-x:auto;padding:8px 12px;scrollbar-width:none;border-bottom:.5px solid var(--border)}
+.hscroll::-webkit-scrollbar{display:none}
+.hpill{flex-shrink:0;display:flex;align-items:center;gap:4px;font-size:12px;font-weight:500;padding:4px 10px;border-radius:20px;border:1px solid var(--border-strong);background:transparent;color:var(--text-secondary);cursor:pointer;transition:all .18s;font-family:var(--font);white-space:nowrap}
+.hpill.on{background:var(--text-primary);color:var(--bg);border-color:transparent}
+.rbar{display:flex;align-items:center;justify-content:space-between;padding:6px 14px 4px}
+.rlabel{font-size:12px;color:var(--text-tertiary)}
+.rlabel strong{color:var(--text-secondary);font-weight:500}
+.sort-btn{font-size:11px;color:var(--text-tertiary);background:none;border:none;cursor:pointer;font-family:var(--font);padding:3px 6px;border-radius:5px}
+.sort-btn:hover{background:rgba(118,118,128,0.1)}
+.rlist{flex:1;overflow-y:auto;padding:0 6px 8px}
+.rlist::-webkit-scrollbar{width:3px}
+.rlist::-webkit-scrollbar-thumb{background:var(--border-strong);border-radius:2px}
+@keyframes fadeUp{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+.ri{display:flex;align-items:center;gap:9px;padding:8px;border-radius:10px;cursor:pointer;transition:background .12s;border:1px solid transparent;animation:fadeUp .18s ease both}
+.ri:hover{background:rgba(118,118,128,0.07)}
+.ri.on{background:var(--accent-soft);border-color:rgba(0,113,227,0.13)}
+.ri-ico{width:34px;height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;background:rgba(118,118,128,0.09)}
+.ri-body{flex:1;min-width:0}
+.ri-name{font-size:13px;font-weight:500;color:var(--text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.01em;margin-bottom:2px}
+.ri-meta{display:flex;align-items:center;gap:5px}
+.ri-dot{width:5px;height:5px;border-radius:50%;flex-shrink:0}
+.ri-tag{font-size:10px;color:var(--text-tertiary);background:rgba(118,118,128,0.09);padding:1px 5px;border-radius:4px}
+.ri-loc{font-size:11px;color:var(--text-tertiary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* state boxes */
+.state-box{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:2rem;text-align:center}
+.state-spin{width:22px;height:22px;border:2px solid var(--border-strong);border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite}
+.state-title{font-size:14px;font-weight:500;color:var(--text-primary)}
+.state-msg{font-size:12px;color:var(--text-tertiary);line-height:1.5;max-width:200px}
+.state-btn{margin-top:4px;padding:7px 16px;background:var(--accent);color:#fff;border:none;border-radius:8px;font-family:var(--font);font-size:13px;cursor:pointer}
+
+/* MAP */
+.map-wrap{grid-area:map;position:relative;overflow:hidden;background:var(--bg)}
+#gmap{width:100%;height:100%}
+.map-load{position:absolute;inset:0;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;z-index:5}
+.map-load-spin{width:26px;height:26px;border:2px solid var(--border-strong);border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite}
+.map-load-title{font-family:var(--font-d);font-size:17px;font-weight:400;letter-spacing:-.02em}
+.map-load-sub{font-size:13px;color:var(--text-tertiary)}
+
+/* no-key placeholder */
+.no-key-box{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:2rem;text-align:center;z-index:4}
+.no-key-icon{font-size:40px}
+.no-key-title{font-family:var(--font-d);font-size:20px;font-weight:400;letter-spacing:-.02em}
+.no-key-msg{font-size:14px;color:var(--text-secondary);line-height:1.6;max-width:320px}
+.no-key-btn{padding:11px 24px;background:var(--accent);color:#fff;border:none;border-radius:12px;font-family:var(--font-d);font-size:15px;font-weight:500;cursor:pointer;letter-spacing:-.01em}
+.no-key-sub{font-size:12px;color:var(--text-tertiary)}
+
+/* PLACE CARD */
+.card{position:absolute;bottom:20px;right:20px;width:292px;background:var(--surface);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);border:.5px solid var(--border);border-radius:var(--r-xl);overflow:hidden;box-shadow:var(--sh-lg);transform:translateY(calc(100% + 28px));transition:transform .42s cubic-bezier(0.32,0.72,0,1);z-index:20;max-height:72vh;overflow-y:auto}
+.card::-webkit-scrollbar{display:none}
+.card.open{transform:translateY(0)}
+.card-hero{width:100%;height:116px;position:relative;display:flex;align-items:center;justify-content:center;font-size:42px;overflow:hidden}
+.card-hero-overlay{position:absolute;inset:0;background:linear-gradient(to bottom,transparent 30%,rgba(0,0,0,0.42))}
+.card-hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.card-close{position:absolute;top:9px;right:9px;width:24px;height:24px;border-radius:50%;background:rgba(0,0,0,0.36);border:none;color:#fff;font-size:11px;cursor:pointer;display:flex;align-items:center;justify-content:center;z-index:2}
+.card-badge{position:absolute;bottom:9px;left:11px;font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;padding:2px 8px;border-radius:20px;color:#fff;z-index:2}
+.card-body{padding:13px 15px}
+.card-tipo{font-size:10px;color:var(--text-tertiary);font-weight:500;text-transform:uppercase;letter-spacing:.05em;margin-bottom:3px}
+.card-name{font-family:var(--font-s);font-size:18px;font-weight:500;letter-spacing:-.02em;line-height:1.2;margin-bottom:9px}
+.card-desc{font-size:13px;line-height:1.6;color:var(--text-secondary);margin-bottom:8px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.card-desc.exp{-webkit-line-clamp:unset}
+.card-more{font-size:12px;color:var(--accent);background:none;border:none;cursor:pointer;padding:0;font-family:var(--font);margin-bottom:9px}
+.card-chips{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:11px}
+.card-chip{font-size:11px;padding:3px 8px;border-radius:6px;background:rgba(118,118,128,0.09);color:var(--text-secondary)}
+.card-chip a{color:var(--accent);text-decoration:none}
+.card-actions{display:flex;gap:6px}
+.ca{flex:1;padding:7px 3px;border-radius:10px;border:none;font-family:var(--font);font-size:11px;font-weight:500;cursor:pointer;transition:all .15s;display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--text-secondary);background:rgba(118,118,128,0.09)}
+.ca.primary{background:var(--accent);color:#fff}
+.ca span:first-child{font-size:15px}
+
+/* SHEET */
+.sheet-overlay{position:fixed;inset:0;z-index:200;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,0);pointer-events:none;transition:background .3s}
+.sheet-overlay.open{background:rgba(0,0,0,0.38);pointer-events:all}
+.sheet-panel{width:100%;max-width:480px;background:var(--surface-solid);border-radius:var(--r-xl) var(--r-xl) 0 0;padding:0 0 28px;transform:translateY(100%);transition:transform .4s cubic-bezier(0.32,0.72,0,1);box-shadow:var(--sh-lg)}
+.sheet-overlay.open .sheet-panel{transform:translateY(0)}
+.sheet-handle{width:36px;height:4px;border-radius:2px;background:var(--border-strong);margin:10px auto 18px}
+.sheet-title{font-family:var(--font-d);font-size:17px;font-weight:600;padding:0 22px;margin-bottom:3px;letter-spacing:-.02em}
+.sheet-sub{font-size:13px;color:var(--text-tertiary);padding:0 22px;margin-bottom:16px;line-height:1.5}
+.sheet-group{margin:0 14px 10px;background:rgba(118,118,128,0.07);border-radius:var(--r-md);overflow:hidden}
+.sheet-row{display:flex;align-items:flex-start;padding:11px 13px;border-bottom:.5px solid var(--border);gap:10px}
+.sheet-row:last-child{border-bottom:none}
+.sheet-lbl{font-size:13px;font-weight:500;min-width:95px;padding-top:1px}
+.sheet-input{flex:1;background:none;border:none;font-family:var(--font);font-size:13px;color:var(--accent);outline:none;text-align:right;word-break:break-all}
+.sheet-input::placeholder{color:var(--text-tertiary);text-align:right}
+.sheet-hint{font-size:11px;color:var(--text-tertiary);padding:5px 13px 10px;line-height:1.5}
+.sheet-save{width:calc(100% - 28px);margin:2px 14px 0;padding:13px;background:var(--accent);color:#fff;border:none;border-radius:var(--r-md);font-family:var(--font-d);font-size:15px;font-weight:500;cursor:pointer;letter-spacing:-.01em}
+.sheet-cancel{display:block;width:100%;padding:9px;background:none;border:none;font-family:var(--font);font-size:13px;color:var(--text-tertiary);cursor:pointer;margin-top:4px}
+
+/* INFO TOAST */
+.toast{position:absolute;top:14px;left:50%;transform:translateX(-50%) translateY(-80px);background:var(--surface-solid);border:.5px solid var(--border);border-radius:20px;padding:7px 16px;font-size:12px;color:var(--text-secondary);box-shadow:var(--sh-sm);white-space:nowrap;z-index:30;transition:transform .3s cubic-bezier(0.32,0.72,0,1)}
+.toast.show{transform:translateX(-50%) translateY(0)}
+
+/* period colours */
+.pc-c{background:#2563eb}.pc-m{background:#16a34a}.pc-r{background:#d97706}.pc-mo{background:#7c3aed}.pc-co{background:#0891b2}.pc-d{background:#8e8e93}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- BAR -->
+<header class="bar">
+  <div class="app-icon">🗺</div>
+  <span class="app-name">Italia Storica</span>
+  <div class="search-pill">
+    <span class="si">⌕</span>
+    <input type="text" id="q" placeholder="Cerca luoghi, regioni…" oninput="applyFilters()">
+  </div>
+  <div class="bar-right">
+    <div class="stat-pill"><strong id="s-vis">—</strong>&nbsp;luoghi</div>
+    <button class="ibt" id="reload-btn" onclick="reloadData()" title="Ricarica">↻</button>
+    <button class="ibt acc" onclick="openSheet()" title="Impostazioni">⚙</button>
+  </div>
+</header>
+
+<!-- SIDE -->
+<aside class="side">
+  <div class="seg-wrap">
+    <button class="seg on" data-p="all" onclick="setPeriod('all',this)">Tutti</button>
+    <button class="seg" data-p="classico" onclick="setPeriod('classico',this)">Classico</button>
+    <button class="seg" data-p="medievale" onclick="setPeriod('medievale',this)">Medioevo</button>
+    <button class="seg" data-p="rinascimento" onclick="setPeriod('rinascimento',this)">Rinascim.</button>
+    <button class="seg" data-p="moderno" onclick="setPeriod('moderno',this)">Moderno</button>
+  </div>
+  <div class="hscroll" id="tipo-row">
+    <button class="hpill on" data-t="all" onclick="setTipo('all',this)">🗺 Tutti</button>
+    <button class="hpill" data-t="anfiteatro" onclick="setTipo('anfiteatro',this)">🏟 Anfiteatro</button>
+    <button class="hpill" data-t="abbazia" onclick="setTipo('abbazia',this)">🏛 Abbazia</button>
+    <button class="hpill" data-t="castello" onclick="setTipo('castello',this)">🏰 Castello</button>
+    <button class="hpill" data-t="chiesa" onclick="setTipo('chiesa',this)">⛪ Chiesa</button>
+    <button class="hpill" data-t="cattedrale" onclick="setTipo('cattedrale',this)">🕍 Cattedrale</button>
+    <button class="hpill" data-t="teatro" onclick="setTipo('teatro',this)">🎭 Teatro</button>
+    <button class="hpill" data-t="sito-arch" onclick="setTipo('sito-arch',this)">⚱ Sito arch.</button>
+    <button class="hpill" data-t="tempio" onclick="setTipo('tempio',this)">🏛 Tempio</button>
+    <button class="hpill" data-t="villa" onclick="setTipo('villa',this)">🏡 Villa</button>
+    <button class="hpill" data-t="ponte" onclick="setTipo('ponte',this)">🌉 Ponte</button>
+    <button class="hpill" data-t="necropoli" onclick="setTipo('necropoli',this)">🪦 Necropoli</button>
+    <button class="hpill" data-t="palazzo" onclick="setTipo('palazzo',this)">🏛 Palazzo</button>
+    <button class="hpill" data-t="torre" onclick="setTipo('torre',this)">🗼 Torre</button>
+  </div>
+  <div class="hscroll" id="reg-row"></div>
+  <div class="rbar">
+    <span class="rlabel"><strong id="list-n">0</strong> risultati</span>
+    <button class="sort-btn" onclick="cycleSort()">↕ <span id="sort-lbl">Nome</span></button>
+  </div>
+  <div id="list-body" class="rlist"></div>
+</aside>
+
+<!-- MAP -->
+<div class="map-wrap">
+  <div class="map-load" id="map-load" style="display:none">
+    <div class="map-load-spin"></div>
+    <div class="map-load-title">Italia Storica</div>
+    <div class="map-load-sub">Caricamento mappa…</div>
+  </div>
+  <div class="no-key-box" id="no-key-box">
+    <div class="no-key-icon">🗺</div>
+    <div class="no-key-title">Configura Google Maps</div>
+    <div class="no-key-msg">Inserisci la tua Google Maps API Key per visualizzare la mappa interattiva con tutti i luoghi storici d'Italia.</div>
+    <button class="no-key-btn" onclick="openSheet()">Inserisci API Key →</button>
+    <div class="no-key-sub">I dati storici sono gratuiti da Wikidata.<br>Serve solo la Maps API Key per la mappa.</div>
+  </div>
+  <div id="gmap"></div>
+  <div class="toast" id="toast"></div>
+
+  <!-- card -->
+  <div class="card" id="card">
+    <div class="card-hero" id="card-hero">
+      <span id="card-emoji">📍</span>
+      <div class="card-hero-overlay"></div>
+      <button class="card-close" onclick="closeCard()">✕</button>
+      <span class="card-badge" id="card-badge"></span>
+    </div>
+    <div class="card-body">
+      <div class="card-tipo" id="card-tipo"></div>
+      <div class="card-name" id="card-name"></div>
+      <div class="card-desc" id="card-desc"></div>
+      <button class="card-more" id="card-more" onclick="toggleDesc()" style="display:none">Altro</button>
+      <div class="card-chips" id="card-chips"></div>
+      <div class="card-actions">
+        <button class="ca" onclick="centerCard()"><span>📍</span><span>Centra</span></button>
+        <button class="ca" onclick="openWiki()"><span>📖</span><span>Wiki</span></button>
+        <button class="ca" onclick="openGMaps()"><span>🌐</span><span>Maps</span></button>
+        <button class="ca primary" onclick="askAI()"><span>✦</span><span>Racconta</span></button>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- SHEET CONFIG -->
+<div class="sheet-overlay" id="cfg-overlay" onclick="handleOverlayClick(event)">
+  <div class="sheet-panel">
+    <div class="sheet-handle"></div>
+    <div class="sheet-title">Configura</div>
+    <div class="sheet-sub">I dati storici vengono da Wikidata (gratuiti). Serve solo la Google Maps API Key per la mappa.</div>
+    <div class="sheet-group">
+      <div class="sheet-row">
+        <span class="sheet-lbl">Maps API Key</span>
+        <input class="sheet-input" type="text" id="cfg-key" placeholder="AIzaSy…">
+      </div>
+      <div class="sheet-hint">
+        Dalla <a href="https://console.cloud.google.com/apis/credentials" target="_blank" style="color:var(--accent)">Google Cloud Console</a>
+        con <strong>Maps JavaScript API</strong> attiva.<br>
+        Rimane salvata solo nel tuo browser.
+      </div>
+    </div>
+    <div class="sheet-group">
+      <div class="sheet-row">
+        <span class="sheet-lbl">Fonte dati</span>
+        <span style="font-size:13px;color:var(--text-tertiary);text-align:right">Wikidata (automatico)</span>
+      </div>
+      <div class="sheet-row">
+        <span class="sheet-lbl">Aggiornamento</span>
+        <span style="font-size:13px;color:var(--text-tertiary);text-align:right">Live ad ogni avvio</span>
+      </div>
+    </div>
+    <button class="sheet-save" onclick="saveKey()">Salva e avvia →</button>
+    <button class="sheet-cancel" onclick="closeSheet()">Annulla</button>
+  </div>
+</div>
+
+<script>
+// ══ STORE ══
+const KEY_STORE = 'it_storica_mapskey';
+let mapsKey = localStorage.getItem(KEY_STORE) || '';
+
+// ══ DATA ══
+const PERIOD_RANGES = {
+  classico:     {from:-800,to:500,  label:'Classico',      color:'#2563eb',cls:'pc-c'},
+  medievale:    {from:500, to:1400, label:'Medievale',     color:'#16a34a',cls:'pc-m'},
+  rinascimento: {from:1400,to:1600, label:'Rinascimento',  color:'#d97706',cls:'pc-r'},
+  moderno:      {from:1600,to:1900, label:'Moderno',       color:'#7c3aed',cls:'pc-mo'},
+  contemporaneo:{from:1900,to:2100, label:'Contemporaneo', color:'#0891b2',cls:'pc-co'},
+};
+const TIPO_ICONS = {anfiteatro:'🏟',abbazia:'🏛',castello:'🏰',chiesa:'⛪',cattedrale:'🕍',teatro:'🎭','sito-arch':'⚱',tempio:'🏛',villa:'🏡',ponte:'🌉',necropoli:'🪦',palazzo:'🏛',torre:'🗼',basilica:'⛪',monastero:'🏛',eremo:'🌿',pieve:'⛪'};
+const QID_TIPO = {'Q839954':'anfiteatro','Q44613':'abbazia','Q23413':'castello','Q16970':'chiesa','Q2977':'cattedrale','Q57660343':'teatro','Q483453':'teatro','Q46169':'sito-arch','Q1370598':'tempio','Q665161':'villa','Q12280':'ponte','Q220417':'necropoli','Q82117':'palazzo','Q570116':'torre','Q1060829':'basilica','Q160742':'cattedrale','Q44782':'monastero','Q188640':'eremo','Q317557':'pieve'};
+
+let allPlaces=[], filteredPlaces=[], map=null, markers=[];
+let activePeriod='all', activeTipo='all', activeRegion='all', sortMode=0;
+let selectedPlace=null;
+const SORT_LABELS=['Nome','Periodo','Tipo'];
+
+// ══ INIT ══
+window.addEventListener('load', () => {
+  if (mapsKey) {
+    document.getElementById('no-key-box').style.display = 'none';
+    document.getElementById('map-load').style.display = 'flex';
+    loadMapsSDK(mapsKey);
+  }
+  loadWikidata();
+});
+
+// ══ WIKIDATA ══
+async function loadWikidata() {
+  showState('loading', 'Caricamento da Wikidata…', 'Luoghi storici d\'Italia');
+  const sparql = `
+SELECT DISTINCT ?item ?itemLabel ?itemDescription ?tipo ?lat ?lng ?inizio ?regioneLabel ?img ?wiki WHERE {
+  ?item wdt:P17 wd:Q38 .
+  ?item wdt:P625 ?coord .
+  ?item wdt:P31 ?tipo .
+  VALUES ?tipo {
+    wd:Q839954 wd:Q44613 wd:Q23413 wd:Q16970 wd:Q2977
+    wd:Q57660343 wd:Q483453 wd:Q1370598 wd:Q665161
+    wd:Q12280 wd:Q220417 wd:Q82117 wd:Q570116
+    wd:Q1060829 wd:Q160742 wd:Q44782 wd:Q188640 wd:Q317557
+  }
+  BIND(geof:latitude(?coord) AS ?lat)
+  BIND(geof:longitude(?coord) AS ?lng)
+  OPTIONAL { ?item wdt:P571 ?inizio }
+  OPTIONAL {
+    ?item wdt:P131 ?regione .
+    ?regione wdt:P31/wdt:P279* wd:Q16110 .
+  }
+  OPTIONAL { ?item wdt:P18 ?img }
+  OPTIONAL {
+    ?wiki schema:about ?item ;
+          schema:inLanguage "it" ;
+          schema:isPartOf <https://it.wikipedia.org/> .
+  }
+  SERVICE wikibase:label { bd:serviceParam wikibase:language "it,en". }
+}
+LIMIT 3000`;
+
+  try {
+    const res = await fetch(
+      'https://query.wikidata.org/sparql?format=json&query=' + encodeURIComponent(sparql),
+      { headers: { 'Accept': 'application/sparql-results+json', 'User-Agent': 'ItaliaStoricaApp/1.0' } }
+    );
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+    allPlaces = parseResults(data);
+    buildRegionRow();
+    applyFilters();
+    showState(null);
+    if (map) renderMarkers();
+    showToast(`${allPlaces.length} luoghi caricati da Wikidata`);
+  } catch(e) {
+    console.error('Wikidata error:', e);
+    // Fallback con dati demo
+    allPlaces = DEMO_PLACES;
+    buildRegionRow();
+    applyFilters();
+    showState(null);
+    showToast('Wikidata non disponibile — dati demo attivi');
+  }
+}
+
+function parseResults(data) {
+  const seen = new Set();
+  return data.results.bindings
+    .filter(r => r.itemLabel && r.lat && r.lng)
+    .map(r => {
+      const lat = parseFloat(r.lat.value);
+      const lng = parseFloat(r.lng.value);
+      if (isNaN(lat)||isNaN(lng)||lat<35||lat>48||lng<6||lng>19) return null;
+      const id = r.item.value.split('/').pop();
+      if (seen.has(id)) return null;
+      seen.add(id);
+      const tipoQid = r.tipo ? r.tipo.value.split('/').pop() : '';
+      const tipo = QID_TIPO[tipoQid] || 'luogo';
+      let periodo = 'default';
+      if (r.inizio) {
+        const y = new Date(r.inizio.value).getFullYear ? new Date(r.inizio.value).getFullYear() : parseInt(r.inizio.value);
+        if (!isNaN(y)) {
+          for (const [k,v] of Object.entries(PERIOD_RANGES)) {
+            if (y >= v.from && y < v.to) { periodo = k; break; }
+          }
+        }
+      }
+      return {
+        id, lat, lng,
+        nome: r.itemLabel.value,
+        tipo,
+        periodo,
+        regione: r.regioneLabel ? r.regioneLabel.value : '',
+        desc: r.itemDescription ? r.itemDescription.value : '',
+        img: r.img ? r.img.value : '',
+        wiki: r.wiki ? r.wiki.value : '',
+        wd: r.item.value,
+        icon: TIPO_ICONS[tipo] || '📍',
+      };
+    })
+    .filter(Boolean);
+}
+
+// ══ DEMO DATA (fallback) ══
+const DEMO_PLACES = [
+  {id:'Q1',nome:'Arena di Verona',lat:45.4386,lng:10.9939,tipo:'anfiteatro',periodo:'classico',regione:'Veneto',desc:'Anfiteatro romano del I sec. d.C., tra i meglio conservati al mondo.',img:'',wiki:'https://it.wikipedia.org/wiki/Arena_di_Verona',icon:'🏟'},
+  {id:'Q2',nome:'Porta Borsari',lat:45.4416,lng:10.9908,tipo:'sito-arch',periodo:'classico',regione:'Veneto',desc:'Porta urbana romana lungo la Via Postumia, I secolo d.C.',img:'',wiki:'',icon:'⚱'},
+  {id:'Q3',nome:'Castelvecchio',lat:45.4394,lng:10.9851,tipo:'castello',periodo:'medievale',regione:'Veneto',desc:'Fortezza scaligera sul fiume Adige, 1354–1376. Oggi Museo Civico d\'Arte.',img:'',wiki:'https://it.wikipedia.org/wiki/Castelvecchio_(Verona)',icon:'🏰'},
+  {id:'Q4',nome:'Abbazia di Pomposa',lat:44.8233,lng:12.1711,tipo:'abbazia',periodo:'medievale',regione:'Emilia-Romagna',desc:'Abbazia benedettina del VI sec. Guido d\'Arezzo inventò qui la notazione musicale.',img:'',wiki:'',icon:'🏛'},
+  {id:'Q5',nome:'Villa Adriana',lat:41.9424,lng:12.7731,tipo:'villa',periodo:'classico',regione:'Lazio',desc:'Villa imperiale di Adriano (II sec. d.C.), 120 ettari. UNESCO 1999.',img:'',wiki:'https://it.wikipedia.org/wiki/Villa_Adriana',icon:'🏡'},
+  {id:'Q6',nome:'Castel del Monte',lat:41.0844,lng:16.2706,tipo:'castello',periodo:'medievale',regione:'Puglia',desc:'Castello ottagonale di Federico II di Svevia, 1240. UNESCO.',img:'',wiki:'https://it.wikipedia.org/wiki/Castel_del_Monte',icon:'🏰'},
+  {id:'Q7',nome:'Tempio della Concordia',lat:37.2899,lng:13.5889,tipo:'tempio',periodo:'classico',regione:'Sicilia',desc:'Tempio dorico del V sec. a.C. Valle dei Templi, UNESCO.',img:'',wiki:'',icon:'🏛'},
+  {id:'Q8',nome:'Eremo di Camaldoli',lat:43.7927,lng:11.8005,tipo:'eremo',periodo:'medievale',regione:'Toscana',desc:'Fondato da San Romualdo nel 1012 a 1104 m di quota.',img:'',wiki:'',icon:'🌿'},
+  {id:'Q9',nome:'Villa Romana del Casale',lat:37.3625,lng:14.0394,tipo:'villa',periodo:'classico',regione:'Sicilia',desc:'Villa imperiale del IV sec. con 3.500 mq di mosaici. UNESCO.',img:'',wiki:'',icon:'🏡'},
+  {id:'Q10',nome:'Basilica di Sant\'Apollinare',lat:44.3783,lng:12.2289,tipo:'basilica',periodo:'medievale',regione:'Emilia-Romagna',desc:'Basilica paleocristiana del VI sec. con mosaici ravennati. UNESCO.',img:'',wiki:'',icon:'⛪'},
+  {id:'Q11',nome:'Colosseo',lat:41.8902,lng:12.4922,tipo:'anfiteatro',periodo:'classico',regione:'Lazio',desc:'Il più grande anfiteatro romano mai costruito, inaugurato nell\'80 d.C. da Tito.',img:'',wiki:'https://it.wikipedia.org/wiki/Colosseo',icon:'🏟'},
+  {id:'Q12',nome:'Pantheon',lat:41.8986,lng:12.4769,tipo:'tempio',periodo:'classico',regione:'Lazio',desc:'Tempio romano dedicato a tutti gli dei, 125 d.C. Cupola ancora record mondiale.',img:'',wiki:'https://it.wikipedia.org/wiki/Pantheon_(Roma)',icon:'🏛'},
+  {id:'Q13',nome:'Duomo di Milano',lat:45.4641,lng:9.1919,tipo:'cattedrale',periodo:'medievale',regione:'Lombardia',desc:'Cattedrale gotica, iniziata nel 1386. Terza chiesa più grande del mondo.',img:'',wiki:'https://it.wikipedia.org/wiki/Duomo_di_Milano',icon:'🕍'},
+  {id:'Q14',nome:'Torre di Pisa',lat:43.7230,lng:10.3966,tipo:'torre',periodo:'medievale',regione:'Toscana',desc:'Campanile del Duomo di Pisa, iniziato nel 1173. Celebre inclinazione.',img:'',wiki:'',icon:'🗼'},
+  {id:'Q15',nome:'Ponte Vecchio',lat:43.7681,lng:11.2533,tipo:'ponte',periodo:'medievale',regione:'Toscana',desc:'Ponte medievale sull\'Arno a Firenze, ricostruito nel 1345. Botteghe orafe.',img:'',wiki:'',icon:'🌉'},
+].map(p=>({...p,id:'demo_'+p.id}));
+
+// ══ MAPS ══
+function loadMapsSDK(key) {
+  const s = document.createElement('script');
+  s.src = `https://maps.googleapis.com/maps/api/js?key=${key}&callback=initMap&language=it`;
+  s.async=true; s.defer=true;
+  s.onerror = () => {
+    document.getElementById('map-load').style.display='none';
+    document.getElementById('no-key-box').style.display='flex';
+    document.getElementById('no-key-box').querySelector('.no-key-title').textContent='API Key non valida';
+    document.getElementById('no-key-box').querySelector('.no-key-msg').textContent='La chiave inserita non funziona. Controllala nella Google Cloud Console.';
+  };
+  document.head.appendChild(s);
+}
+
+window.initMap = function() {
+  document.getElementById('map-load').style.display='none';
+  const dark = window.matchMedia('(prefers-color-scheme:dark)').matches;
+  map = new google.maps.Map(document.getElementById('gmap'), {
+    center:{lat:42.5,lng:12.5}, zoom:6,
+    disableDefaultUI:true,
+    zoomControl:true,
+    zoomControlOptions:{position:google.maps.ControlPosition.RIGHT_BOTTOM},
+    styles: dark ? [
+      {elementType:'geometry',stylers:[{color:'#1a1a1a'}]},
+      {elementType:'labels.text.fill',stylers:[{color:'#6e6e73'}]},
+      {elementType:'labels.text.stroke',stylers:[{color:'#1a1a1a'}]},
+      {featureType:'water',elementType:'geometry',stylers:[{color:'#000'}]},
+      {featureType:'road',elementType:'geometry',stylers:[{color:'#2c2c2e'}]},
+      {featureType:'poi',stylers:[{visibility:'off'}]},
+      {featureType:'transit',stylers:[{visibility:'off'}]},
+    ] : [
+      {featureType:'poi',elementType:'labels',stylers:[{visibility:'off'}]},
+      {featureType:'transit',stylers:[{visibility:'off'}]},
+      {featureType:'water',elementType:'geometry',stylers:[{color:'#d4e8f0'}]},
+      {featureType:'landscape',elementType:'geometry',stylers:[{color:'#f0f0ec'}]},
+      {featureType:'road.highway',elementType:'geometry',stylers:[{color:'#ffffff'}]},
+      {featureType:'road.local',elementType:'geometry',stylers:[{color:'#f8f8f6'}]},
+      {featureType:'administrative',elementType:'labels.text.fill',stylers:[{color:'#9e9e9e'}]},
+    ]
+  });
+  if (allPlaces.length) renderMarkers();
+};
+
+function renderMarkers() {
+  markers.forEach(m=>m.setMap(null)); markers=[];
+  const subset = filteredPlaces.slice(0,600);
+  subset.forEach(place => {
+    if (!place.lat||!place.lng) return;
+    const per = PERIOD_RANGES[place.periodo];
+    const color = per?per.color:'#8e8e93';
+    const icon = place.icon||'📍';
+    const marker = new google.maps.Marker({
+      position:{lat:place.lat,lng:place.lng}, map, title:place.nome,
+      icon:{
+        url:`data:image/svg+xml;charset=UTF-8,${encodeURIComponent(
+          `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="38" viewBox="0 0 32 38">
+            <path d="M16 1C9.9 1 5 5.9 5 12c0 8.2 11 25 11 25S27 20.2 27 12C27 5.9 22.1 1 16 1z"
+              fill="${color}" opacity=".9"/>
+            <circle cx="16" cy="12" r="8.5" fill="white" fill-opacity=".92"/>
+            <text x="16" y="16" text-anchor="middle" font-size="10" font-family="system-ui">${icon}</text>
+          </svg>`
+        )}`,
+        scaledSize:new google.maps.Size(32,38),
+        anchor:new google.maps.Point(16,38)
+      }
+    });
+    marker.addListener('click',()=>showCard(place));
+    markers.push(marker);
+  });
+  if (filteredPlaces.length > 600) showToast(`${filteredPlaces.length} luoghi — mostrati 600, usa i filtri`);
+}
+
+// ══ FILTERS ══
+function setPeriod(p,btn){activePeriod=p;document.querySelectorAll('.seg').forEach(b=>b.classList.remove('on'));btn.classList.add('on');applyFilters();}
+function setTipo(t,btn){activeTipo=t;document.querySelectorAll('#tipo-row .hpill').forEach(b=>b.classList.remove('on'));btn.classList.add('on');applyFilters();}
+function setRegion(r,btn){activeRegion=r;document.querySelectorAll('#reg-row .hpill').forEach(b=>b.classList.remove('on'));btn.classList.add('on');applyFilters();}
+function cycleSort(){sortMode=(sortMode+1)%3;document.getElementById('sort-lbl').textContent=SORT_LABELS[sortMode];applyFilters();}
+
+function applyFilters(){
+  const q=(document.getElementById('q').value||'').toLowerCase();
+  filteredPlaces=allPlaces.filter(p=>{
+    const pm=activePeriod==='all'||p.periodo===activePeriod;
+    const tm=activeTipo==='all'||p.tipo===activeTipo;
+    const rm=activeRegion==='all'||(p.regione||'').toLowerCase()===activeRegion.toLowerCase();
+    const qm=!q||p.nome.toLowerCase().includes(q)||(p.regione||'').toLowerCase().includes(q)||(p.desc||'').toLowerCase().includes(q);
+    return pm&&tm&&rm&&qm;
+  });
+  if(sortMode===1) filteredPlaces.sort((a,b)=>(a.periodo||'').localeCompare(b.periodo||''));
+  else if(sortMode===2) filteredPlaces.sort((a,b)=>(a.tipo||'').localeCompare(b.tipo||''));
+  else filteredPlaces.sort((a,b)=>a.nome.localeCompare(b.nome,'it'));
+  document.getElementById('s-vis').textContent=filteredPlaces.length;
+  document.getElementById('list-n').textContent=filteredPlaces.length;
+  renderList();
+  if(map) renderMarkers();
+}
+
+// ══ LIST ══
+function renderList(){
+  const el=document.getElementById('list-body');
+  if(!filteredPlaces.length){el.innerHTML='<div style="padding:3rem 1rem;text-align:center;font-size:13px;color:var(--text-tertiary)">Nessun risultato</div>';return;}
+  el.innerHTML=filteredPlaces.slice(0,300).map((p,i)=>{
+    const per=PERIOD_RANGES[p.periodo];
+    const color=per?per.color:'#8e8e93';
+    return`<div class="ri" onclick="selectItem(${i})" id="ri${i}" style="animation-delay:${Math.min(i*.012,.22)}s">
+      <div class="ri-ico">${p.icon}</div>
+      <div class="ri-body">
+        <div class="ri-name">${p.nome}</div>
+        <div class="ri-meta">
+          <span class="ri-dot" style="background:${color}"></span>
+          <span class="ri-tag">${p.tipo}</span>
+          <span class="ri-loc">${p.regione||''}</span>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+  if(filteredPlaces.length>300) el.innerHTML+=`<div style="padding:.6rem 1rem;text-align:center;font-size:11px;color:var(--text-tertiary)">+${filteredPlaces.length-300} altri — usa i filtri</div>`;
+}
+
+function selectItem(i){
+  const p=filteredPlaces[i];if(!p)return;
+  document.querySelectorAll('.ri').forEach(e=>e.classList.remove('on'));
+  const el=document.getElementById('ri'+i);
+  if(el){el.classList.add('on');el.scrollIntoView({block:'nearest'});}
+  if(map){map.panTo({lat:p.lat,lng:p.lng});map.setZoom(14);}
+  showCard(p);
+}
+
+// ══ CARD ══
+function showCard(place){
+  selectedPlace=place;
+  const per=PERIOD_RANGES[place.periodo];
+  const color=per?per.color:'#8e8e93';
+  const cls=per?per.cls:'pc-d';
+  const hero=document.getElementById('card-hero');
+  const existImg=hero.querySelector('img');
+  if(place.img){
+    const imgUrl=place.img.replace(/Special:FilePath\//,'') + (place.img.includes('commons')&&!place.img.includes('?')?'?width=300':'');
+    if(!existImg){const img=document.createElement('img');img.src=imgUrl;img.onerror=()=>img.remove();hero.insertBefore(img,hero.firstChild);}
+    else existImg.src=imgUrl;
+    document.getElementById('card-emoji').style.display='none';
+  } else {
+    if(existImg)existImg.remove();
+    const e=document.getElementById('card-emoji');e.style.display='';e.textContent=place.icon;
+  }
+  hero.style.background=`linear-gradient(135deg,${color}15,${color}30)`;
+  const badge=document.getElementById('card-badge');
+  badge.textContent=per?per.label:place.periodo||'';
+  badge.className='card-badge '+cls;
+  document.getElementById('card-tipo').textContent=(place.tipo||'luogo').toUpperCase();
+  document.getElementById('card-name').textContent=place.nome;
+  const desc=place.desc||'';
+  const descEl=document.getElementById('card-desc');
+  descEl.textContent=desc||'Nessuna descrizione disponibile.';
+  descEl.classList.remove('exp');
+  document.getElementById('card-more').style.display=desc.length>100?'block':'none';
+  document.getElementById('card-more').textContent='Altro';
+  const chips=[];
+  if(place.regione)chips.push(`<span class="card-chip">${place.regione}</span>`);
+  if(place.wiki)chips.push(`<span class="card-chip"><a href="${place.wiki}" target="_blank">Wikipedia →</a></span>`);
+  if(place.wd)chips.push(`<span class="card-chip"><a href="${place.wd}" target="_blank">Wikidata</a></span>`);
+  document.getElementById('card-chips').innerHTML=chips.join('');
+  document.getElementById('card').classList.add('open');
+}
+function closeCard(){document.getElementById('card').classList.remove('open');selectedPlace=null;}
+function toggleDesc(){const d=document.getElementById('card-desc'),b=document.getElementById('card-more');d.classList.toggle('exp');b.textContent=d.classList.contains('exp')?'Meno':'Altro';}
+function centerCard(){if(selectedPlace&&map){map.panTo({lat:selectedPlace.lat,lng:selectedPlace.lng});map.setZoom(16);}}
+function openWiki(){if(selectedPlace?.wiki)window.open(selectedPlace.wiki,'_blank');else if(selectedPlace)window.open(`https://it.wikipedia.org/wiki/${encodeURIComponent(selectedPlace.nome)}`,'_blank');}
+function openGMaps(){if(selectedPlace)window.open(`https://www.google.com/maps/search/?api=1&query=${selectedPlace.lat},${selectedPlace.lng}`,'_blank');}
+function askAI(){if(selectedPlace&&typeof sendPrompt==='function')sendPrompt(`Raccontami la storia completa di "${selectedPlace.nome}" (${selectedPlace.tipo}, periodo ${selectedPlace.periodo}) in ${selectedPlace.regione||'Italia'}: origini, costruzione, eventi storici, curiosità, stato attuale.`);}
+
+// ══ REGION ROW ══
+function buildRegionRow(){
+  const regs=[...new Set(allPlaces.map(p=>p.regione).filter(Boolean))].sort();
+  document.getElementById('reg-row').innerHTML=
+    `<button class="hpill on" onclick="setRegion('all',this)">🇮🇹 Tutte</button>`+
+    regs.map(r=>`<button class="hpill" onclick="setRegion('${r}',this)">${r}</button>`).join('');
+}
+
+// ══ STATE / TOAST ══
+function showState(type,title='',msg=''){
+  const el=document.getElementById('list-body');
+  if(!type){el.innerHTML='';return;}
+  if(type==='loading')el.innerHTML=`<div class="state-box"><div class="state-spin"></div><div class="state-title">${title}</div><div class="state-msg">${msg}</div></div>`;
+}
+let toastTimer;
+function showToast(msg){
+  const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),3000);
+}
+
+// ══ RELOAD ══
+async function reloadData(){
+  const btn=document.getElementById('reload-btn');
+  btn.classList.add('spinning');btn.disabled=true;
+  await loadWikidata();
+  btn.classList.remove('spinning');btn.disabled=false;
+}
+
+// ══ CONFIG ══
+function openSheet(){document.getElementById('cfg-key').value=mapsKey||'';document.getElementById('cfg-overlay').classList.add('open');}
+function closeSheet(){document.getElementById('cfg-overlay').classList.remove('open');}
+function handleOverlayClick(e){if(e.target===document.getElementById('cfg-overlay'))closeSheet();}
+function saveKey(){
+  mapsKey=document.getElementById('cfg-key').value.trim();
+  localStorage.setItem(KEY_STORE,mapsKey);
+  closeSheet();
+  if(mapsKey)location.reload();
+}
+</script>
+</body>
+</html>
