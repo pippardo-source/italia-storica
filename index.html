@@ -352,7 +352,7 @@ const TIPO_ICONS = {anfiteatro:'🏟',abbazia:'🏛',castello:'🏰',chiesa:'⛪
 const QID_TIPO = {'Q839954':'anfiteatro','Q44613':'abbazia','Q23413':'castello','Q16970':'chiesa','Q2977':'cattedrale','Q57660343':'teatro','Q483453':'teatro','Q1370598':'tempio','Q665161':'villa','Q12280':'ponte','Q220417':'necropoli','Q82117':'palazzo','Q570116':'torre','Q1060829':'basilica','Q160742':'cattedrale','Q44782':'monastero','Q188640':'eremo','Q317557':'pieve'};
 
 let wikiPlaces = [], personalPlaces = [], allPlaces = [], filteredPlaces = [];
-let map = null, markerClusterer = null, rawMarkers = [];
+let map = null, clustererInstance = null, rawMarkers = [];
 let myLocationMarker = null, myLocationCircle = null;
 let activePeriod='all', activeTipo='all', activeRegion='all', sortMode=0;
 let selectedPlace = null;
@@ -565,7 +565,7 @@ window.initMap = function() {
 // ══════════════════════════════════
 function renderMarkers() {
   // Pulisci cluster precedente
-  if (markerClusterer) { markerClusterer.clearMarkers(); markerClusterer = null; }
+  if (clustererInstance) { clustererInstance.clearMarkers(); clustererInstance = null; }
   rawMarkers.forEach(m => m.setMap(null)); rawMarkers = [];
 
   filteredPlaces.forEach(place => {
@@ -595,36 +595,36 @@ function renderMarkers() {
   });
 
   // MarkerClusterer con stile Apple
-  const _MC = window.markerClusterer || window.MarkerClusterer;
-  if (_MC) {
-    const renderer = {
-      render: ({count, position}) => {
-        const size = count < 10 ? 36 : count < 50 ? 42 : 50;
-        return new google.maps.Marker({
-          position,
-          icon:{
-            url:`data:image/svg+xml;charset=UTF-8,${encodeURIComponent(
-              `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">
-                <circle cx="${size/2}" cy="${size/2}" r="${size/2-1}" fill="#0071e3" opacity=".88"/>
-                <circle cx="${size/2}" cy="${size/2}" r="${size/2-4}" fill="white" fill-opacity=".15"/>
-                <text x="${size/2}" y="${size/2+4}" text-anchor="middle" font-size="${count>99?11:13}" font-weight="600" fill="white" font-family="-apple-system,sans-serif">${count}</text>
-              </svg>`
-            )}`,
-            scaledSize:new google.maps.Size(size,size),
-            anchor:new google.maps.Point(size/2,size/2)
-          },
-          zIndex:1000
-        });
-      }
-    };
-    const MC = window.markerClusterer || window.MarkerClusterer;
-    const ClusterClass = MC?.MarkerClusterer || MC;
-    if (ClusterClass) {
-      markerClusterer = new ClusterClass({map, markers:rawMarkers, renderer});
+  // Clustering
+  try {
+    const MC = window.markerClusterer?.MarkerClusterer || window.MarkerClusterer;
+    if (MC) {
+      const renderer = {
+        render({count, position}) {
+          const size = count < 10 ? 36 : count < 50 ? 42 : 50;
+          return new google.maps.Marker({
+            position,
+            icon:{
+              url:'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(
+                '<svg xmlns="http://www.w3.org/2000/svg" width="' + size + '" height="' + size + '" viewBox="0 0 ' + size + ' ' + size + '">' +
+                '<circle cx="' + (size/2) + '" cy="' + (size/2) + '" r="' + (size/2-1) + '" fill="#0071e3" opacity=".88"/>' +
+                '<circle cx="' + (size/2) + '" cy="' + (size/2) + '" r="' + (size/2-4) + '" fill="white" fill-opacity=".15"/>' +
+                '<text x="' + (size/2) + '" y="' + (size/2+4) + '" text-anchor="middle" font-size="' + (count>99?11:13) + '" font-weight="600" fill="white" font-family="-apple-system,sans-serif">' + count + '</text>' +
+                '</svg>'
+              ),
+              scaledSize: new google.maps.Size(size, size),
+              anchor: new google.maps.Point(size/2, size/2)
+            },
+            zIndex: 1000
+          });
+        }
+      };
+      clustererInstance = new MC({map, markers: rawMarkers, renderer});
     } else {
       rawMarkers.forEach(m => m.setMap(map));
     }
-  } else {
+  } catch(e) {
+    console.warn('Clustering non disponibile:', e);
     rawMarkers.forEach(m => m.setMap(map));
   }
 }
